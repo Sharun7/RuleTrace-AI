@@ -6,7 +6,7 @@ Set ADAPTION_API_KEY in the Render blueprint prompt. Render generates RULETRACE_
 
 **Review agent-written changes one rule at a time.** RuleTrace connects a repository policy line to a changed line, explains the check and leaves the final decision with a maintainer.
 
-[Open the interactive demo](https://sharun7.github.io/RuleTrace-AI/) · [Download the 2:20 captioned walkthrough](https://raw.githubusercontent.com/Sharun7/RuleTrace-AI/main/RuleTrace.mp4)
+[Open the hosted demo](https://ruletrace-ai-gw9p.onrender.com/) · [Browser edition](https://sharun7.github.io/RuleTrace-AI/) · [Download the 2:20 captioned walkthrough](https://raw.githubusercontent.com/Sharun7/RuleTrace-AI/main/RuleTrace.mp4)
 
 ![A blocked sample change with a redacted credential and its policy citation](audit.png)
 
@@ -61,7 +61,7 @@ Open http://127.0.0.1:8765/ or run start.ps1 on Windows. Keep inputs sanitized. 
 
 ## Optional Adaption evaluation
 
-Copy .env.example to .env locally. Set ADAPTION_API_KEY and RULETRACE_LIVE=1, then restart on loopback. Never publish a key. In Stress lab estimate the 25-row dataset before confirming any spend. Up to 100 inference calls incur separate costs. Live jobs use [Adaption preference pairs](https://docs.adaptionlabs.ai/adaptive-data/configure-adaptive-data) and responses.create for the four IDs in lab.py. Availability depends on your account. Only predefined rule categories and remediation instructions are used to request synthetic scenarios. No user diff is included. Provider errors are marked separately. The live path was tested with a fake client, not a paid run.
+Copy .env.example to .env locally. Set ADAPTION_API_KEY and RULETRACE_LIVE=1, then restart on loopback. Never publish a key. In Stress lab estimate the 25-row dataset before confirming any spend. Up to 100 inference calls incur separate costs. Live jobs use [Adaption preference pairs](https://docs.adaptionlabs.ai/adaptive-data/configure-adaptive-data) and responses.create for the four IDs in lab.py. Availability depends on your account. Only predefined rule categories and remediation instructions are used to request synthetic scenarios. No user diff is included. Provider errors are marked separately. The fixed hosted check was tested on Render against all four models. With RULETRACE_SAMPLE_CHECK=1 the first visitor to select Check four models triggers four short calls per server process. Later visitors see cached results. Restarts clear this cache. Full evaluations use an in-memory background worker. Do not restart during a run. Check Adaption before retrying a disconnected job.
 
 The local multinomial Naive Bayes router uses a small, original six-topic corpus with Laplace smoothing. A correct topic match simulates a safe decision. A scenario is designed to violate a rule, so a model that always blocks can score perfectly. The matrix cannot establish coding quality, false-positive rates or superiority of a particular model. Review synthetic labels before training.
 

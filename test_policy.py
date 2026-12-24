@@ -110,7 +110,10 @@ class Hosting(unittest.TestCase):
                 app.evaluate('run',x,req)
             provider.assert_not_called()
             app.evaluate('estimate',x,req)
-            app.evaluate('run',x,req)
+            self.assertTrue(app.evaluate('run',x,req)['pending'])
+            self.assertTrue(app.lock.acquire(timeout=3))
+            app.lock.release()
+            self.assertTrue(app.evaluate('status',x,req)['live'])
             self.assertTrue(app.scan(x)['lab']['replay'])
             self.assertFalse(app.scan(app.Inputs(policy=policy+' extra'))['lab']['live'])
             with self.assertRaises(HTTPException):

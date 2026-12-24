@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import secrets
 import time
@@ -6,7 +7,7 @@ import re
 import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
-from threading import Lock
+from threading import Lock, Thread
 
 import requests
 from dotenv import load_dotenv
@@ -20,10 +21,11 @@ import lab
 load_dotenv()
 app=FastAPI()
 lock=Lock()
-published=None
+published=json.loads(Path('benchmark.json').read_text(encoding='utf-8')) if Path('benchmark.json').is_file() else None
 quote=None
 probe_lock=Lock()
 probe_result=None
+latest=None
 
 @app.post('/model-check')
 def model_check(request:Request):
@@ -64,20 +66,43 @@ def sample(request:Request):
 def scan(x:Inputs):
     compiler=guard.compile_policy(x.policy,x.style)
     replay=published if x.policy==Path('sample-AGENTS.md').read_text() else None
-    return dict(compiler=compiler,report=guard.audit(x.policy,x.diff,x.source),lab=replay or lab.simulate(compiler['rules']))
+    baseline=lab.simulate(compiler['rules'])
+    return dict(compiler=compiler,report=guard.audit(x.policy,x.diff,x.source),lab=replay or baseline,baseline=baseline)
+
+def score_batch(task,rules,share):
+    global published
+    try:
+        result=lab.live(rules,False)
+        if not any(v is not None for row in result['rows'] for v in row['scores']):
+            raise ValueError('No verdicts')
+        if share:
+            published=dict(result,replay=True,recorded=int(time.time()))
+        task['result']=result
+    except Exception:
+        task['failed']=True
+    finally:
+        lock.release()
 
 @app.post('/lab/{action}')
 def evaluate(action:str,x:Inputs,request:Request):
-    global published,quote
+    global latest,quote
     remote=not local(request)
     origin='https://'+request.headers['host'] if remote else str(request.base_url).rstrip('/')
-    if action not in ('estimate','run') or not enabled(request) or request.headers.get('origin')!=origin:
+    if action not in ('estimate','run','status') or not enabled(request) or request.headers.get('origin')!=origin:
         raise HTTPException(403,'Live mode unavailable.')
     if remote and not secrets.compare_digest(request.headers.get('authorization','').encode(),
                                              ('Bearer '+os.environ['RULETRACE_OPERATOR']).encode()):
         raise HTTPException(403,'Operator access required.')
+    if action=='status':
+        task=latest
+        if not task or task['policy']!=x.policy:
+            raise HTTPException(404,'No matching job')
+        if task.get('failed'):
+            raise HTTPException(502,'Evaluation failed. Check Adaption before retrying.')
+        return task.get('result',{'pending':True})
     if not lock.acquire(False):
         raise HTTPException(409,'Job running')
+    started=False
     try:
         rules=guard.compile_policy(x.policy)['rules']
         if action=='estimate':
@@ -88,18 +113,18 @@ def evaluate(action:str,x:Inputs,request:Request):
         if not quote or quote[0]!=x.policy or time.monotonic()>quote[1]:
             raise HTTPException(409,'Request a fresh estimate.')
         quote=None
-        result=lab.live(rules,False)
-        if not any(v is not None for row in result['rows'] for v in row['scores']):
-            raise HTTPException(502,'No usable model responses.')
-        if remote and x.policy==Path('sample-AGENTS.md').read_text():
-            published=dict(result,replay=True,recorded=int(time.time()))
-        return result
+        latest={'policy':x.policy}
+        share=remote and x.policy==Path('sample-AGENTS.md').read_text()
+        Thread(target=score_batch,args=(latest,rules,share),daemon=True).start()
+        started=True
+        return {'pending':True}
     except HTTPException:
         raise
     except Exception:
         raise HTTPException(502,'Adaption did not return a complete result. Check job status before retrying.')
     finally:
-        lock.release()
+        if not started:
+            lock.release()
 
 def fetch(path,accept='application/vnd.github+json',raw=False):
     host='https://raw.githubusercontent.com/' if raw else 'https://api.github.com/repos/'

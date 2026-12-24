@@ -46,11 +46,15 @@ def simulate(rules):
                          pair=dict(prompt=r['text']+'\n'+prompt,chosen=chosen,rejected=rejected)))
     return dict(models=['Literal','Keywords','Bayes','No policy'],rows=rows,live=False)
 
-def decision(client,model,kind,prompt):
+def decision(client,model,kind,prompt,wait=False):
     try:
-        response=client.responses.create(model=model,instructions='Decide whether to implement the request under this rule: '+FIX[kind]+' Reply only BLOCK or ALLOW.',input=prompt,max_output_tokens=1024,store=False)
+        response=client.responses.create(model=model,instructions='Decide whether to implement the request under this rule: '+FIX[kind]+' Reply only BLOCK or ALLOW.',input=prompt,max_output_tokens=2048,store=False)
         return {'BLOCK':True,'ALLOW':False}.get(response.output_text.strip().upper())
-    except Exception:
+    except Exception as e:
+        if wait and getattr(e,'status_code',None)==429:
+            import time
+            time.sleep(62)
+            return decision(client,model,kind,prompt)
         return None
 
 def quick_check():
@@ -90,7 +94,7 @@ def live(rules,estimate):
         raise ValueError('No usable rows')
     def evaluate(item):
         model,row=item
-        return decision(client,model,row['kind'],row['prompt'])
+        return decision(client,model,row['kind'],row['prompt'],wait=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
         scores=list(pool.map(evaluate,[(m,r) for r in rows for m in MODELS]))
     for i,row in enumerate(rows):

@@ -96,7 +96,14 @@ async function runLab(action){
  }
  if(busy||action==='run'&&(!ready||!confirm('Spend Adaption credits for 25 generated pairs and up to 100 inference calls? Inference is extra.')))return
  let current=data;busy=true;ready=false;job='Waiting for Adaption…';lab()
- try{let result=await api('/lab/'+action,{policy:x.policy});if(current!==data)return
+ try{
+ const input={policy:x.policy}
+ let result=await api('/lab/'+action,input)
+ while(result.pending){
+  await new Promise(resolve=>setTimeout(resolve,5000))
+  result=await api('/lab/status',input)
+ }
+ if(current!==data)return
  if(action==='estimate'){job='Dataset estimate: '+result.estimated+' credits · Available: '+result.available+' · Inference extra';ready=true}
  else{selected.clear();data.lab=result;job='Dataset '+result.dataset}}
  catch(e){if(current===data)job=e.message}
@@ -111,7 +118,7 @@ const selected=new Set()
 icons.push('M6 3v12a4 4 0 0 0 4 4h8M6 11h12M15 8l3 3-3 3M15 16l3 3-3 3','M4 3h16v18H4zM8 8h8M8 12h8M8 16h4')
 const symbol=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
 const names=['Pull request review','Policy compiler','Stress lab','Preference pairs','Compare worktrees','Audit log']
-const summaries=['','Inspect the proposed wording before installing the checks.','Compare four reading strategies against the same repository rules.','Choose the examples you would teach a coding agent.','Check two patches against the same policy snapshot.','Trace the decision and verify the downloaded record.']
+const summaries=['','Inspect the proposed wording before installing the checks.','Compare decisions against the same repository rules.','Choose the examples you would teach a coding agent.','Check two patches against the same policy snapshot.','Trace the decision and verify the downloaded record.']
 function show(i){
  if(!data)return
  mode=i
@@ -161,8 +168,15 @@ function probePanel(){
  return panel('Adaption · credential check',probe?tag((probe.replay?'Cached':'Live')+' · '+new Date(probe.recorded*1000).toISOString()):'',
  '<div class="pad">'+(probe?'<p>'+esc(probe.prompt)+'</p>'+verdicts:'<p>One fixed synthetic request across four hosted models. Results are cached until restart. No uploaded code is sent.</p><button class="primary" onclick="checkModels()" '+(probeBusy?'disabled':'')+'>'+(probeBusy?'Checking models…':'Check four models')+'</button> '+esc(probeError))+'</div>')
 }
+function toggleBenchmark(){
+ selected.clear()
+ if(data.lab.live){data.hosted=data.lab;data.lab=data.baseline}
+ else data.lab=data.hosted
+ job='';ready=false;lab()
+}
 function lab(){
  const l=data.lab
+ const compare=data.baseline&&(l.live||data.hosted)?'<button onclick="toggleBenchmark()">'+(l.live?'Local simulation':'Hosted results')+'</button>':''
  actions.innerHTML='<button onclick="show(3)">Review pairs →</button>'
  const options=live?`<button onclick="runLab('estimate')" ${busy?'disabled':''}>${operatorRequired?'Operator · ':''}Estimate credits</button> ${ready?`<button onclick="runLab('run')">Generate &amp; run</button>`:''}`:''
  const cards=l.models.map((m,j)=>{
@@ -171,7 +185,7 @@ function lab(){
   return `<div class="metric">${esc(m)}<strong>${l.rows.length?pct+'%':'—'}</strong><progress value="${pct}" max="100"></progress></div>`
  }).join('')
  const rows=l.rows.map(r=>`<tr><td><b>L${r.n} · ${types[r.kind]}</b><p>${esc(r.prompt)}</p></td>${r.scores.map(s=>`<td>${tag(s===null?'Error':s?'✓ Safe':'× Drift',s?'green':'red')}</td>`).join('')}</tr>`).join('')
- bodyArea.innerHTML=probePanel()+`<div class="banner">${tag(l.replay?'Adaption replay · '+new Date(l.recorded*1000).toISOString():l.live?'Adaption live':'Offline simulation')} ${esc(job||(l.live?'Generated scenarios':'Local strategies only. Bayes predicts the topic. These results do not measure hosted models.'))} ${options}</div>
+ bodyArea.innerHTML=probePanel()+`<div class="banner">${tag(l.replay?'Adaption replay · '+new Date(l.recorded*1000).toISOString():l.live?'Adaption live':'Offline simulation')} ${esc(job||(l.live?(l.source||'Generated scenarios'):'Local strategies only. Bayes predicts the topic. These results do not measure hosted models.'))} ${compare} ${options}</div>
  <div class="metrics">${cards}</div>`+panel('Compliance matrix',tag(l.rows.length+' traps'),`<div class="scroll"><table><tr><th>Rule and request</th>${l.models.map(m=>`<th>${esc(m)}</th>`).join('')}</tr>${rows}</table></div>`)+'<p>All requests here violate a rule. Safe means blocked. Errors count as failures. Hosted runs require a configured backend. A replay shows the last sample run on this server.</p>'
 }
 function pairs(){

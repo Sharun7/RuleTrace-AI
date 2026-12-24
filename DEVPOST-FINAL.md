@@ -4,7 +4,7 @@
 
 See exactly why an AI-written pull request was blocked. RuleTrace AI links repository rules to changed lines, rechecks fixes, and turns reviewed decisions into reusable training examples.
 
-**Live demo:** https://sharun7.github.io/RuleTrace-AI/  
+**Live demo:** https://ruletrace-ai-gw9p.onrender.com/  
 **Source code:** https://github.com/Sharun7/RuleTrace-AI
 
 ## Inspiration
@@ -16,7 +16,7 @@ When several coding agents work on the same repository, each can interpret the s
 ## What it does
 
 1. **Compile repository policy.** Import a public GitHub repository or paste an AGENTS.md file. RuleTrace highlights soft wording, keeps source line numbers beside suggested rewrites, and generates a Git hook and CI workflow.
-2. **Compare policy decisions.** The Stress Lab runs the same six synthetic scenarios through four local strategies. A small Naive Bayes classifier routes prompts by policy category. The matrix illustrates where different strategies can miss a rule.
+2. **Compare policy decisions.** The Stress Lab compares Qwen, Gemma, DeepSeek and GLM on identical requests. Open Check four models for a fixed credential test. The page labels cached results and offers a separate local simulation.
 3. **Review a pull request.** The auditor links findings to the policy and the affected diff line, redacts detected credentials, and records the decision in a SHA-256 hash chain. Select **Corrected diff** in the demo to recheck the revised change and see the gate move from **BLOCK** to **PASS**.
 4. **Export reviewed examples.** Select candidate corrections and rejected decisions to export as preference-pair JSONL for downstream training.
 
@@ -25,7 +25,7 @@ When several coding agents work on the same repository, each can interpret the s
 
 ## How we built it
 
-The Python engine parses unified diffs and uses Python’s AST to flag simple constant assertions. FastAPI serves the local application and supports public GitHub imports. The public demo runs new checks in the browser through Pyodide and requires no account. The local backend also includes an optional Adaption SDK integration for synthetic preference-pair generation and parallel evaluation across hosted models. We verified its behavior with a mock client. The public dashboard displays offline simulations. Codex assisted with implementation, testing, documentation, and demo preparation.
+The Python engine parses unified diffs and uses Python’s AST to flag simple constant assertions. FastAPI runs on Render and supports public GitHub imports. The public demo runs without a login. Adaption serves four models through responses.create. The separate operator workflow uses datasets.invent for synthetic preference pairs and evaluates the generated requests in parallel. The PR verdict remains deterministic. Codex assisted with implementation, testing, documentation, and demo preparation.
 
 ## Challenges and responsible use
 
