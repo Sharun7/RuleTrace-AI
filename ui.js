@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id), esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pages=['PR auditor','Policy compiler','Stress lab','Pair export'],icons=['M20 4L12 2 4 4V12Q4 18 12 22Q20 18 20 12Z M8 11l3 3 5-6','M8 5H4V21H18V5H15 M8 3h7v4H8z M8 12h6M8 16h4','M8 3h8M10 3v7L3 20q0 1 1 1h16q2 0 1-2L14 10V3M7 15h10','M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6']
-let x,data,mode=0,index=0,live=false,job='',ready=false,project='',busy=false
+let x,data,mode=0,index=0,live=false,job='',ready=false,busy=false,reviewVersion=0,styleVersion=0
 const api=async(path,body)=>{
  if(staticMode)return browserApi(path,body)
  const res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
@@ -11,10 +11,13 @@ function download(name,content){
  let a=document.createElement('a');a.href=URL.createObjectURL(content instanceof Blob?content:new Blob([content]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 async function scan(input,name,page){
- data=null;view.innerHTML='<h2>Checking inputs…</h2>'
+ const version=++reviewVersion
+ data=null;view.innerHTML='<h2 role="status">Checking inputs…</h2>'
  try{
- const result=await api('/scan',input);x=input;data=result;project=name;repo.textContent=name;index=0;ready=false;job='';show(page)
- }catch(e){view.innerHTML='<h2 class="red">BLOCK · Review unavailable</h2>';throw e}
+ const result=await api('/scan',input);
+ if(version!==reviewVersion)return
+ x=input;data=result;repo.textContent=name;index=0;ready=false;job='';show(page)
+ }catch(e){if(version===reviewVersion)view.innerHTML='<h2 class="red" role="alert">BLOCK · Review unavailable</h2>';throw e}
 }
 async function sample(){
  try{let s=await api('/sample');live=s.live;await scan({policy:s.policy,diff:s.diff,source:'AGENTS.md',style:'Direct'},'atlas-billing · Sample PR #128',0)}
@@ -61,7 +64,29 @@ function compile(){
  '<div class="grid">'+panel(x.source,tag('~'+c.tokens+' tokens'),'<div class="pad mono">'+x.policy.split('\n').map((s,j)=>'<div class="'+(c.context.includes(j+1)?'red':c.rules.find(r=>r.weak&&r.n===j+1)?'purple':'')+'">'+String(j+1).padStart(2,'0')+'  '+esc(s)+'</div>').join('')+'</div>')+
  panel('Proposed rewrite','<select aria-label="Agent style" onchange="restyle(this.value)">'+['Direct','Checklist','Explain'].map(s=>'<option '+(s===x.style?'selected':'')+'>'+s+'</option>').join('')+'</select>',c.rules.map(r=>'<div class="rule"><b>L'+r.n+'</b>'+esc(r.new)+'<p>'+esc(r.kind)+(r.weak?' · Weak wording':'')+'</p></div>').join(''))+'</div><p>Red lines are possible context. Purple marks soft language. Estimate uses four characters per token. Review omissions. CI uses the original policy snapshot.</p>'
 }
-async function restyle(style){let before=data;let updated=await api('/scan',{...x,style});if(data===before){x.style=style;data.compiler=updated.compiler;show(1)}}
+async function restyle(style){
+ const before=data, version=++styleVersion
+ const picker=document.querySelector('[aria-label="Agent style"]')
+ document.getElementById('styleStatus')?.remove()
+ const status=document.createElement('p')
+ status.id='styleStatus'
+ status.className='space'
+ status.setAttribute('role','status')
+ status.textContent='Rewriting policy…'
+ bodyArea.append(status)
+ try {
+  const updated=await api('/scan',{...x,style})
+  if(data!==before||styleVersion!==version)return
+  x.style=style
+  data.compiler=updated.compiler
+  if(mode===1){show(1);document.querySelector('[aria-label="Agent style"]').focus()}
+ }catch(e){
+  if(data!==before||styleVersion!==version||mode!==1)return
+  picker.value=x.style
+  status.textContent=e.message
+  status.classList.add('red')
+ }
+}
 async function runLab(action){
  if(busy||action==='run'&&(!ready||!confirm('Spend Adaption credits for 25 generated pairs and up to 100 inference calls? Inference is extra.')))return
  let current=data;busy=true;ready=false;job='Waiting for Adaption…';lab()
