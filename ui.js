@@ -79,7 +79,7 @@ async function restyle(style){
   if(data!==before||styleVersion!==version)return
   x.style=style
   data.compiler=updated.compiler
-  if(mode===1){show(1);document.querySelector('[aria-label="Agent style"]').focus()}
+  if(mode===1){show(1);document.querySelector('[aria-label="Agent style"]').focus({preventScroll:true})}
  }catch(e){
   if(data!==before||styleVersion!==version||mode!==1)return
   picker.value=x.style
@@ -115,6 +115,8 @@ function pairs(){
 }
 function exportPairs(){let rows=candidates(),selected=[...document.querySelectorAll('#bodyArea input:checked')].map(el=>{let {prompt,chosen,rejected}=rows[+el.value];return JSON.stringify({prompt,chosen,rejected})});if(selected.length)download('preference_pairs.jsonl',selected.join('\n')+'\n');else alert('Review and select at least one pair.')}
 sample()
+
+
 
 if(staticMode){
  document.querySelector('#inputBox p').textContent='Analysis runs in this browser using Pyodide. Fetch contacts GitHub. Use only sanitized examples.'
