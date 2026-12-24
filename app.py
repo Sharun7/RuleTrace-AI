@@ -22,6 +22,24 @@ app=FastAPI()
 lock=Lock()
 published=None
 quote=None
+probe_lock=Lock()
+probe_result=None
+
+@app.post('/model-check')
+def model_check(request:Request):
+    global probe_result
+    if not enabled(request) or os.getenv('RULETRACE_SAMPLE_CHECK')!='1':
+        raise HTTPException(403)
+    if not probe_lock.acquire(False):
+        raise HTTPException(409)
+    try:
+        if probe_result is not None:
+            return dict(probe_result,replay=True)
+        # One fixed synthetic prompt per model per worker lifetime. No visitor input.
+        probe_result=dict(lab.quick_check(),recorded=int(time.time()))
+        return dict(probe_result,replay=False)
+    finally:
+        probe_lock.release()
 
 class Inputs(BaseModel):
     policy:str=Field(max_length=50000)
@@ -40,7 +58,7 @@ def enabled(req):
 @app.get('/sample')
 def sample(request:Request):
     return dict(policy=Path('sample-AGENTS.md').read_text(),diff=Path('sample-change.diff').read_text(),
-                live=enabled(request),operator=not local(request))
+                live=enabled(request),operator=not local(request),probe=enabled(request) and os.getenv('RULETRACE_SAMPLE_CHECK')=='1')
 
 @app.post('/scan')
 def scan(x:Inputs):
@@ -83,8 +101,9 @@ def evaluate(action:str,x:Inputs,request:Request):
     finally:
         lock.release()
 
-def fetch(path,accept='application/vnd.github+json'):
-    with requests.get('https://api.github.com/repos/'+path,headers={'Accept':accept},timeout=12,stream=True,allow_redirects=False) as r:
+def fetch(path,accept='application/vnd.github+json',raw=False):
+    host='https://raw.githubusercontent.com/' if raw else 'https://api.github.com/repos/'
+    with requests.get(host+path,headers={'Accept':accept},timeout=12,stream=True,allow_redirects=False) as r:
         if r.status_code!=200:
             raise HTTPException(422,'GitHub resource unavailable or rate limited')
         data=bytearray()
@@ -113,7 +132,10 @@ def github(url:str):
             raise HTTPException(422,'Incomplete PR')
     for source in ('AGENTS.md','CONTRIBUTING.md'):
         try:
-            policy=fetch(repo+'/contents/'+source+ref,'application/vnd.github.raw+json')
+            try:
+                policy=fetch(repo+'/contents/'+source+ref,'application/vnd.github.raw+json')
+            except HTTPException:
+                policy=fetch(repo+'/'+(meta['base']['sha'] if pr else 'HEAD')+'/'+source,raw=True)
             return dict(policy=policy,diff=diff,source=source)
         except HTTPException:
             if source=='CONTRIBUTING.md':

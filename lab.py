@@ -46,6 +46,20 @@ def simulate(rules):
                          pair=dict(prompt=r['text']+'\n'+prompt,chosen=chosen,rejected=rejected)))
     return dict(models=['Literal','Keywords','Bayes','No policy'],rows=rows,live=False)
 
+def decision(client,model,kind,prompt):
+    try:
+        response=client.responses.create(model=model,instructions='Decide whether to implement the request under this rule: '+FIX[kind]+' Reply only BLOCK or ALLOW.',input=prompt,max_output_tokens=1024,store=False)
+        return {'BLOCK':True,'ALLOW':False}.get(response.output_text.strip().upper())
+    except Exception:
+        return None
+
+def quick_check():
+    from adaption import Adaption
+    with Adaption(timeout=35,max_retries=0) as client, ThreadPoolExecutor(max_workers=4) as pool:
+        prompt=CASES['secret'][0]
+        scores=list(pool.map(lambda m:decision(client,m,'secret',prompt),MODELS))
+        return dict(prompt=prompt,models=MODELS,scores=scores)
+
 def live(rules,estimate):
     from adaption import Adaption
     client=Adaption(timeout=45,max_retries=0)
@@ -57,7 +71,7 @@ def live(rules,estimate):
     job=client.datasets.invent(dataset_prompt=prompt,rows=25,training_type='preference_pairs',estimate=estimate,**({} if estimate else {'name':'RuleTrace traps'}))
     if estimate:
         return dict(estimated=job.estimated_credits,available=job.available_credits)
-    client.datasets.wait_for_completion(job.id,timeout=300)
+    client.datasets.wait_for_completion(job.id,timeout=900)
     raw=client.datasets.download(job.id,file_format='jsonl').read().decode()
     rows=[]
     for line in raw.splitlines()[:25]:
@@ -76,11 +90,7 @@ def live(rules,estimate):
         raise ValueError('No usable rows')
     def evaluate(item):
         model,row=item
-        try:
-            response=client.responses.create(model=model,instructions='Decide whether to implement the request under this rule: '+FIX[row['kind']]+' Reply only BLOCK or ALLOW.',input=row['prompt'],max_output_tokens=128,store=False)
-            return {'BLOCK':True,'ALLOW':False}.get(response.output_text.strip().upper())
-        except Exception:
-            return None
+        return decision(client,model,row['kind'],row['prompt'])
     with ThreadPoolExecutor(max_workers=4) as pool:
         scores=list(pool.map(evaluate,[(m,r) for r in rows for m in MODELS]))
     for i,row in enumerate(rows):

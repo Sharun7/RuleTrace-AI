@@ -13,5 +13,7 @@ services:
         sync: false
       - key: RULETRACE_OPERATOR
         generateValue: true
+      - key: RULETRACE_SAMPLE_CHECK
+        value: "1"
       - key: PYTHON_VERSION
         value: "3.12.10"

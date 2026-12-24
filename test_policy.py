@@ -86,6 +86,13 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(lab.live(rules,False)['rows'][0]['scores'],[None,True,True,True])
 
 class Hosting(unittest.TestCase):
+    def test_fixed_probe(self):
+        import app, os
+        with patch.dict(os.environ,RULETRACE_SAMPLE_CHECK='1'),patch.object(app,'enabled',return_value=True),patch.object(app,'probe_result',None),patch.object(lab,'quick_check',return_value={'scores':[True]*4}) as check:
+            self.assertFalse(app.model_check(None)['replay'])
+            self.assertTrue(app.model_check(None)['replay'])
+            check.assert_called_once()
+
     def test_hosted_access(self):
         import app
         import os

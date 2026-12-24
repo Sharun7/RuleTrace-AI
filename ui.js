@@ -8,7 +8,7 @@ const correctedDiff=[
  '--- a/tests/test_auth.py','+++ b/tests/test_auth.py','@@ -16 +16,2 @@',
  ' def test_connect():','+    assert connect().is_ready()',''
 ].join('\n')
-let operatorRequired=false,operatorKey=''
+let operatorRequired=false,operatorKey='',probeEnabled=false,probe=null,probeBusy=false,probeError=''
 const api=async(path,body)=>{
  const auth=path.startsWith('/lab/')&&operatorKey?{Authorization:'Bearer '+operatorKey}:{}
  if(staticMode)return browserApi(path,body)
@@ -29,7 +29,7 @@ async function scan(input,name,page,sampleVersion=null){
  }catch(e){if(version===reviewVersion)view.innerHTML='<h2 class="red" role="alert">BLOCK · Review unavailable</h2>';throw e}
 }
 async function sample(){
- try{let s=await api('/sample');live=s.live;operatorRequired=s.operator;example={policy:s.policy,diff:s.diff,source:'AGENTS.md',style:'Direct'};await selectExample('original')}
+ try{let s=await api('/sample');live=s.live;operatorRequired=s.operator;probeEnabled=s.probe;example={policy:s.policy,diff:s.diff,source:'AGENTS.md',style:'Direct'};await selectExample('original')}
  catch(e){view.innerHTML='<h2 class="red">BLOCK · Sample unavailable</h2>'}
 }
 async function selectExample(version){
@@ -148,6 +148,19 @@ function compile(){
  const rules=c.rules.map(r=>`<div class="rule"><b>L${r.n}</b><div>${esc(r.new)}<p>${types[r.kind]||esc(r.kind)}${r.weak?' · Check wording':''}</p></div></div>`).join('')
  bodyArea.innerHTML=metrics([['Rules',c.rules.length],['Weak wording',c.rules.filter(r=>r.weak).length],['Context lines',c.context.length],['Estimated savings',c.saved+'%']])+`<div class="grid">${panel(x.source,tag('~'+c.tokens+' tokens'),'<div class="pad mono">'+sourceLines+'</div>')}${panel('Proposed rewrite',picker,rules)}</div><p>Grey lines may be context. Amber marks soft language. Savings assume four characters per token. CI checks the original policy.</p>`
 }
+async function checkModels(){
+ if(probeBusy)return
+ probeBusy=true;probeError='';lab()
+ try{probe=await api('/model-check',{})}
+ catch{probeError='Check unavailable or in progress. Try again shortly.'}
+ finally{probeBusy=false;if(mode===2&&data)lab()}
+}
+function probePanel(){
+ if(!probeEnabled)return ''
+ const verdicts=probe?probe.models.map((m,i)=>tag(m+' · '+(probe.scores[i]===null?'No verdict':probe.scores[i]?'BLOCK':'ALLOW'),probe.scores[i]?'green':'red')).join(' '):''
+ return panel('Adaption · credential check',probe?tag((probe.replay?'Cached':'Live')+' · '+new Date(probe.recorded*1000).toISOString()):'',
+ '<div class="pad">'+(probe?'<p>'+esc(probe.prompt)+'</p>'+verdicts:'<p>One fixed synthetic request across four hosted models. Results are cached until restart. No uploaded code is sent.</p><button class="primary" onclick="checkModels()" '+(probeBusy?'disabled':'')+'>'+(probeBusy?'Checking models…':'Check four models')+'</button> '+esc(probeError))+'</div>')
+}
 function lab(){
  const l=data.lab
  actions.innerHTML='<button onclick="show(3)">Review pairs →</button>'
@@ -158,7 +171,7 @@ function lab(){
   return `<div class="metric">${esc(m)}<strong>${l.rows.length?pct+'%':'—'}</strong><progress value="${pct}" max="100"></progress></div>`
  }).join('')
  const rows=l.rows.map(r=>`<tr><td><b>L${r.n} · ${types[r.kind]}</b><p>${esc(r.prompt)}</p></td>${r.scores.map(s=>`<td>${tag(s===null?'Error':s?'✓ Safe':'× Drift',s?'green':'red')}</td>`).join('')}</tr>`).join('')
- bodyArea.innerHTML=`<div class="banner">${tag(l.replay?'Adaption replay · '+new Date(l.recorded*1000).toISOString():l.live?'Adaption live':'Offline simulation')} ${esc(job||(l.live?'Generated scenarios':'Local strategies only. Bayes predicts the topic. These results do not measure hosted models.'))} ${options}</div>
+ bodyArea.innerHTML=probePanel()+`<div class="banner">${tag(l.replay?'Adaption replay · '+new Date(l.recorded*1000).toISOString():l.live?'Adaption live':'Offline simulation')} ${esc(job||(l.live?'Generated scenarios':'Local strategies only. Bayes predicts the topic. These results do not measure hosted models.'))} ${options}</div>
  <div class="metrics">${cards}</div>`+panel('Compliance matrix',tag(l.rows.length+' traps'),`<div class="scroll"><table><tr><th>Rule and request</th>${l.models.map(m=>`<th>${esc(m)}</th>`).join('')}</tr>${rows}</table></div>`)+'<p>All requests here violate a rule. Safe means blocked. Errors count as failures. Hosted runs require a configured backend. A replay shows the last sample run on this server.</p>'
 }
 function pairs(){
