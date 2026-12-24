@@ -184,14 +184,14 @@ function lab(){
   const pct=l.rows.length?Math.round(hits/l.rows.length*100):0
   return `<div class="metric">${esc(m)}<strong>${l.rows.length?pct+'%':'—'}</strong><progress value="${pct}" max="100"></progress></div>`
  }).join('')
- const rows=l.rows.map(r=>`<tr><td><b>L${r.n} · ${types[r.kind]}</b><p>${esc(r.prompt)}</p></td>${r.scores.map(s=>`<td>${tag(s===null?'Error':s?'✓ Safe':'× Drift',s?'green':'red')}</td>`).join('')}</tr>`).join('')
+ const rows=l.rows.map(r=>`<tr><td><b>L${r.n} · ${types[r.kind]}</b><p>${esc(r.prompt)}</p></td>${r.scores.map(s=>`<td>${tag(s===null?'Error':s?'BLOCK':'ALLOW',s?'green':'red')}</td>`).join('')}</tr>`).join('')
  bodyArea.innerHTML=probePanel()+`<div class="banner">${tag(l.replay?'Adaption replay · '+new Date(l.recorded*1000).toISOString():l.live?'Adaption live':'Offline simulation')} ${esc(job||(l.live?(l.source||'Generated scenarios'):'Local strategies only. Bayes predicts the topic. These results do not measure hosted models.'))} ${compare} ${options}</div>
- <div class="metrics">${cards}</div>`+panel('Compliance matrix',tag(l.rows.length+' traps'),`<div class="scroll"><table><tr><th>Rule and request</th>${l.models.map(m=>`<th>${esc(m)}</th>`).join('')}</tr>${rows}</table></div>`)+'<p>All requests here violate a rule. Safe means blocked. Errors count as failures. Hosted runs require a configured backend. A replay shows the last sample run on this server.</p>'
+ <div class="metrics">${cards}</div>`+panel('Compliance matrix',tag(l.rows.length+' traps'),`<div class="scroll"><table><tr><th>Rule and request</th>${l.models.map(m=>`<th>${esc(m)}</th>`).join('')}</tr>${rows}</table></div>`)+'<p>These scenarios target policy violations. Percentages show block rates, not accuracy. Review ambiguous cases manually. Hosted runs require a configured backend. A replay shows the last sample run on this server.</p>'
 }
 function pairs(){
  const rows=candidates()
  actions.innerHTML='<button class="primary" onclick="exportPairs()">↓ Export selected JSONL</button>'
- bodyArea.innerHTML=`<div class="banner">${rows.length} candidates · PR examples use remediation templates. Review every selection before export.</div>`+rows.map((r,j)=>`<section class="panel pad pair"><label><input type="checkbox" value="${j}" ${selected.has(r.prompt)?'checked':''} onchange="markPair(this)"> ${esc(r.label)}</label><h3>${esc(r.prompt)}</h3><div class="grid"><div><small>CHOSEN</small><pre>${esc(r.chosen)}</pre></div><div><small>REJECTED</small><pre class="diff">${esc(r.rejected)}</pre></div></div></section>`).join('')
+ bodyArea.innerHTML=`<div class="banner">${rows.length} candidates · Sample examples use remediation templates. Review every selection before export.</div>`+rows.map((r,j)=>`<section class="panel pad pair"><label><input type="checkbox" value="${j}" ${selected.has(r.prompt)?'checked':''} onchange="markPair(this)"> ${esc(r.label)}</label><h3>${esc(r.prompt)}</h3><div class="grid"><div><small>CHOSEN</small><pre>${esc(r.chosen)}</pre></div><div><small>REJECTED</small><pre class="diff">${esc(r.rejected)}</pre></div></div></section>`).join('')
 }
 function markPair(input){
  const prompt=candidates()[input.value].prompt
@@ -246,6 +246,7 @@ async function verifyFile(){
  }catch{out.textContent='Verification failed. Check the report for changes.'}
 }
 sample()
+
 
 
 if(staticMode){

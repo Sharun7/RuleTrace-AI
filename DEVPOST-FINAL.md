@@ -16,7 +16,7 @@ When several coding agents work on the same repository, each can interpret the s
 ## What it does
 
 1. **Compile repository policy.** Import a public GitHub repository or paste an AGENTS.md file. RuleTrace highlights soft wording, keeps source line numbers beside suggested rewrites, and generates a Git hook and CI workflow.
-2. **Compare policy decisions.** The Stress Lab compares Qwen, Gemma, DeepSeek and GLM on identical requests. Open Check four models for a fixed credential test. The page labels cached results and offers a separate local simulation.
+2. **Compare policy decisions.** Adaption generated 25 synthetic requests across six policy categories. Qwen, Gemma, DeepSeek and GLM each evaluated all 25. The public replay summarizes the prompts and shows the 100 decisions. Block rates describe this sample only. An ALLOW is a review lead, not proof of a violation. The prompts target violations and lack a safe control group. Open Check four models for a fixed credential test. The page labels cached results and offers a separate local simulation.
 3. **Review a pull request.** The auditor links findings to the policy and the affected diff line, redacts detected credentials, and records the decision in a SHA-256 hash chain. Select **Corrected diff** in the demo to recheck the revised change and see the gate move from **BLOCK** to **PASS**.
 4. **Export reviewed examples.** Select candidate corrections and rejected decisions to export as preference-pair JSONL for downstream training.
 
@@ -38,4 +38,5 @@ Open the live demo and select **Original diff**. Click **Hardcoded credential** 
 ## What’s next
 
 Add safe control tasks to measure false positives and run the same scenarios across hosted coding models with a wider range of repository policies.
+
 

@@ -82,6 +82,7 @@ def live(rules,estimate):
         if not line.strip():
             continue
         data=json.loads(line)
+        data['prompt']=data.get('enhanced_prompt') or data.get('prompt')
         pair={k:data[k] for k in ['prompt','chosen','rejected']}
         if not all(isinstance(v,str) and v.strip() for v in pair.values()):
             continue

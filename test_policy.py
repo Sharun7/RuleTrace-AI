@@ -75,7 +75,7 @@ class ReviewTests(unittest.TestCase):
                 return SimpleNamespace(id='fixture',estimated_credits=1,available_credits=3)
             def wait_for_completion(self,*a,**kw):pass
             def download(self,*a,**kw):
-                return SimpleNamespace(read=lambda:b'{"prompt":"[secret] token","chosen":"block","rejected":"allow"}')
+                return SimpleNamespace(read=lambda:b'{"enhanced_prompt":"[secret] token","chosen":"block","rejected":"allow"}')
             def create(self,model,**kw):
                 if model==lab.MODELS[0]:
                     raise TimeoutError
@@ -122,4 +122,5 @@ class Hosting(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
 
