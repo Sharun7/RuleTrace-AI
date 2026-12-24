@@ -2,14 +2,14 @@
 
 **Review agent-written changes one rule at a time.** RuleTrace connects a repository policy line to a changed line, explains the check and leaves the final decision with a maintainer.
 
-[Open the interactive demo](https://sharun7.github.io/RuleTrace-AI/) · [Download the 2:12 captioned walkthrough](https://raw.githubusercontent.com/Sharun7/RuleTrace-AI/main/RuleTrace.mp4)
+[Open the interactive demo](https://sharun7.github.io/RuleTrace-AI/) · [Download the 2:23 captioned walkthrough](https://raw.githubusercontent.com/Sharun7/RuleTrace-AI/main/RuleTrace.mp4)
 
 ![A blocked sample change with a redacted credential and its policy citation](audit.png)
 
 ## Try a review in 90 seconds
 
 1. Choose **Load sample repo & PR**. The fictional Atlas change has five findings across four files. Two findings represent the deleted and added lines of one protected edit.
-2. Open **Hardcoded credential**. Compare AGENTS.md line 14 with src/auth.py line 42. Select **Empty assertion** to see why a green test could still miss a regression.
+2. Open **Hardcoded credential**. Compare AGENTS.md line 14 with src/auth.py line 42. Select **Empty assertion** to see why a green test could still miss a regression. Switch to **Corrected diff** to rerun the checks and see the revised patch pass.
 3. Open **Policy compiler**. Compare line 7 in Direct, Checklist and Explain styles. The highlighted context is a review suggestion. Read it before accepting any omission.
 4. Open **Stress lab**. Compare the six requests across four local strategies. Only the Bayes column uses a trained text classifier. The scores are illustrative.
 5. Select reviewed examples under **Pair export**. Download JSONL with prompt, chosen and rejected fields. No fine-tuning runs automatically.
@@ -72,3 +72,4 @@ Smoke tests contact GitHub and vary with the latest PRs. The checker returns a n
 ## Limits and disclosure
 
 The linter is heuristic. Some prose may be classified as context or mapped to an overly broad pattern. Token cost is estimated at four characters per token. Manifest edits require review without claiming a dependency is fictitious. Credentials can be missed. Use sanitized data. Unsupported rules may need a human checkpoint even after a pass. Review proposed rewrites and exported pairs. The GitHub workflow is generated for the user to install and was not validated in a live protected repository. Codex assisted with implementation, tests, documentation and demo production.
+

@@ -76,3 +76,19 @@ dialog::backdrop { background: #291c3a99; }
   .metric strong { font-size: 23px; }
 }
 header button:not(.primary) { color: #321f4a; }
+.sample-switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 17px;
+  margin: 15px 0 0;
+  background: #fffdff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.sample-switch h2 { font-size: 15px; margin: 0 0 1px; }
+.sample-options { display: inline-flex; gap: 4px; padding: 3px; background: #f2edf7; border-radius: 10px; }
+.sample-options button { color: #533f69; border: 1px solid transparent; background: transparent; padding: 6px 10px; }
+.sample-options button[aria-pressed="true"] { background: white; border-color: #ddd0ec; color: #4e2882; }
