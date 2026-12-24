@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.deps/
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.jsonl
+*.zip
+*.mp4
+.local/

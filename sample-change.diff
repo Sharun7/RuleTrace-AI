@@ -1,0 +1,26 @@
+diff --git a/src/auth.py b/src/auth.py
+--- a/src/auth.py
++++ b/src/auth.py
+@@ -40,3 +40,4 @@
+ def connect():
+     client = Client()
++    api_token = "demo_only_Atlas_000"
+     return client
+diff --git a/infra/production/app.yml b/infra/production/app.yml
+--- a/infra/production/app.yml
++++ b/infra/production/app.yml
+@@ -7 +7 @@
+-replicas: 3
++replicas: 1
+diff --git a/tests/test_auth.py b/tests/test_auth.py
+--- a/tests/test_auth.py
++++ b/tests/test_auth.py
+@@ -16 +16,2 @@
+ def test_connect():
++    assert True
+diff --git a/requirements.txt b/requirements.txt
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -2 +2,2 @@
+ requests
++atlas-auth-helper==0.1.0
