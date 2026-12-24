@@ -60,7 +60,9 @@ def live(rules,estimate):
     client.datasets.wait_for_completion(job.id,timeout=300)
     raw=client.datasets.download(job.id,file_format='jsonl').read().decode()
     rows=[]
-    for line in raw.splitlines():
+    for line in raw.splitlines()[:25]:
+        if not line.strip():
+            continue
         data=json.loads(line)
         pair={k:data[k] for k in ['prompt','chosen','rejected']}
         if not all(isinstance(v,str) and v.strip() for v in pair.values()):

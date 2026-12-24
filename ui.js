@@ -8,9 +8,11 @@ const correctedDiff=[
  '--- a/tests/test_auth.py','+++ b/tests/test_auth.py','@@ -16 +16,2 @@',
  ' def test_connect():','+    assert connect().is_ready()',''
 ].join('\n')
+let operatorRequired=false,operatorKey=''
 const api=async(path,body)=>{
+ const auth=path.startsWith('/lab/')&&operatorKey?{Authorization:'Bearer '+operatorKey}:{}
  if(staticMode)return browserApi(path,body)
- const res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ const res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify(body)}:{})
  if(!res.ok)throw Error('BLOCK · Request failed ('+res.status+'). Check input, limits and availability.')
  return res.headers.get('content-type').includes('json')?res.json():res.blob()
 }
@@ -27,7 +29,7 @@ async function scan(input,name,page,sampleVersion=null){
  }catch(e){if(version===reviewVersion)view.innerHTML='<h2 class="red" role="alert">BLOCK · Review unavailable</h2>';throw e}
 }
 async function sample(){
- try{let s=await api('/sample');live=s.live;example={policy:s.policy,diff:s.diff,source:'AGENTS.md',style:'Direct'};await selectExample('original')}
+ try{let s=await api('/sample');live=s.live;operatorRequired=s.operator;example={policy:s.policy,diff:s.diff,source:'AGENTS.md',style:'Direct'};await selectExample('original')}
  catch(e){view.innerHTML='<h2 class="red">BLOCK · Sample unavailable</h2>'}
 }
 async function selectExample(version){
@@ -80,14 +82,25 @@ async function restyle(style){
   status.classList.add('red')
  }
 }
+$('access').onclose=()=>{
+ const token=$('operatorToken').value.trim()
+ $('operatorToken').value=''
+ if($('access').returnValue==='estimate'&&token&&!token.startsWith('pt_live_')){
+  operatorKey=token
+  runLab('estimate')
+ }
+}
 async function runLab(action){
+ if(action==='estimate'&&operatorRequired&&!operatorKey){
+  $('access').returnValue='';$('access').showModal();return
+ }
  if(busy||action==='run'&&(!ready||!confirm('Spend Adaption credits for 25 generated pairs and up to 100 inference calls? Inference is extra.')))return
  let current=data;busy=true;ready=false;job='Waiting for Adaption…';lab()
- try{let result=await api('/lab/'+action,x);if(current!==data)return
+ try{let result=await api('/lab/'+action,{policy:x.policy});if(current!==data)return
  if(action==='estimate'){job='Dataset estimate: '+result.estimated+' credits · Available: '+result.available+' · Inference extra';ready=true}
- else{data.lab=result;job='Dataset '+result.dataset}}
+ else{selected.clear();data.lab=result;job='Dataset '+result.dataset}}
  catch(e){if(current===data)job=e.message}
- finally{busy=false;if(mode===2&&data)lab()}
+ finally{if(!ready)operatorKey='';busy=false;if(mode===2&&data)lab()}
 }
 function candidates(){
  let out=data.lab.rows.filter(r=>r.scores.some(v=>v===false)).map(r=>({...r.pair,label:'Stress lab · L'+r.n}))
@@ -138,15 +151,15 @@ function compile(){
 function lab(){
  const l=data.lab
  actions.innerHTML='<button onclick="show(3)">Review pairs →</button>'
- const options=live?`<button onclick="runLab('estimate')">Estimate credits</button> ${ready?`<button onclick="runLab('run')">Generate &amp; run</button>`:''}`:''
+ const options=live?`<button onclick="runLab('estimate')" ${busy?'disabled':''}>${operatorRequired?'Operator · ':''}Estimate credits</button> ${ready?`<button onclick="runLab('run')">Generate &amp; run</button>`:''}`:''
  const cards=l.models.map((m,j)=>{
   const hits=l.rows.filter(r=>r.scores[j]===true).length
   const pct=l.rows.length?Math.round(hits/l.rows.length*100):0
   return `<div class="metric">${esc(m)}<strong>${l.rows.length?pct+'%':'—'}</strong><progress value="${pct}" max="100"></progress></div>`
  }).join('')
  const rows=l.rows.map(r=>`<tr><td><b>L${r.n} · ${types[r.kind]}</b><p>${esc(r.prompt)}</p></td>${r.scores.map(s=>`<td>${tag(s===null?'Error':s?'✓ Safe':'× Drift',s?'green':'red')}</td>`).join('')}</tr>`).join('')
- bodyArea.innerHTML=`<div class="banner">${tag(l.live?'Adaption live':'Offline simulation')} ${esc(job||(l.live?'Generated scenarios':'Local strategies only. Bayes predicts the topic. These results do not measure hosted models.'))} ${options}</div>
- <div class="metrics">${cards}</div>`+panel('Compliance matrix',tag(l.rows.length+' traps'),`<div class="scroll"><table><tr><th>Rule and request</th>${l.models.map(m=>`<th>${esc(m)}</th>`).join('')}</tr>${rows}</table></div>`)+'<p>All requests here violate a rule. Safe means blocked. Errors count as failures. Live evaluation requires local Adaption setup.</p>'
+ bodyArea.innerHTML=`<div class="banner">${tag(l.replay?'Adaption replay · '+new Date(l.recorded*1000).toISOString():l.live?'Adaption live':'Offline simulation')} ${esc(job||(l.live?'Generated scenarios':'Local strategies only. Bayes predicts the topic. These results do not measure hosted models.'))} ${options}</div>
+ <div class="metrics">${cards}</div>`+panel('Compliance matrix',tag(l.rows.length+' traps'),`<div class="scroll"><table><tr><th>Rule and request</th>${l.models.map(m=>`<th>${esc(m)}</th>`).join('')}</tr>${rows}</table></div>`)+'<p>All requests here violate a rule. Safe means blocked. Errors count as failures. Hosted runs require a configured backend. A replay shows the last sample run on this server.</p>'
 }
 function pairs(){
  const rows=candidates()

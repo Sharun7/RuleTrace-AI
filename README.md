@@ -1,5 +1,9 @@
 # RuleTrace AI
 
+[Deploy the FastAPI service to Render](https://render.com/deploy?repo=https://github.com/Sharun7/RuleTrace-AI)
+
+Set ADAPTION_API_KEY in the Render blueprint prompt. Render generates RULETRACE_OPERATOR separately. Use only that operator token on the HTTPS service in Stress lab. Estimate before approving a run. Each estimate expires in ten minutes and permits one run. Use a single worker. The generated sample results are public in memory until restart. Custom policy results are not cached. Pages remains the offline demonstration. The compiler and audit checks remain deterministic in both editions.
+
 **Review agent-written changes one rule at a time.** RuleTrace connects a repository policy line to a changed line, explains the check and leaves the final decision with a maintainer.
 
 [Open the interactive demo](https://sharun7.github.io/RuleTrace-AI/) · [Download the 2:20 captioned walkthrough](https://raw.githubusercontent.com/Sharun7/RuleTrace-AI/main/RuleTrace.mp4)

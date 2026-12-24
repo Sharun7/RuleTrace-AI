@@ -7,12 +7,16 @@
 </div></header>
 <div class="toolbar shell"><span id="repo">Review workspace</span><div><button onclick="sample()">Load sample repo &amp; PR</button> <button class="primary" onclick="edit()">＋ Import</button></div></div>
 <main class="shell" id="view"></main>
+<dialog id="access"><form method="dialog"><h2>Run hosted models</h2>
+<p>Enter the Render RULETRACE_OPERATOR value. Never enter an Adaption API key here. Generated results for the sample policy are visible to visitors until the server restarts.</p>
+<label>Operator token<input id="operatorToken" type="password" autocomplete="off" required minlength="32"></label>
+<div class="end"><button value="cancel" formnovalidate>Cancel</button> <button class="primary" value="estimate">Estimate credits</button></div></form></dialog>
 <footer class="shell foot"><span>RuleTrace AI</span><p>Local checks active</p></footer>
 <dialog id="inputBox"><h2>Import review inputs</h2><p>Use public GitHub URLs or paste sanitized text. Inputs go to this app’s server. Never paste real secrets.</p><div class="row"><input id="address" placeholder="https://github.com/owner/repo/pull/123" aria-label="GitHub URL"><button onclick="pull()">Fetch</button></div>
 <label>Policy <select id="source"><option>AGENTS.md</option><option>CONTRIBUTING.md</option></select><input type="file" onchange="readFile(this,policy)" accept=".md,.txt"></label>
 <textarea id="policy" aria-label="Policy"></textarea><label>Unified diff <input type="file" onchange="readFile(this,diff)" accept=".patch,.diff,.txt"></label><textarea id="diff" aria-label="Unified diff"></textarea>
 <div id="error"></div><div class="end"><button onclick="inputBox.close()">Cancel</button> <button class="primary" id="submit" onclick="submitReview()">Run review →</button></div></dialog>
 <dialog id="help"><h2>Review guide</h2><p>Import a public GitHub repository for compilation, or a PR for both policy and diff. A PR uses its base policy. Missing or malformed inputs block review.</p><p>Supported patterns include quoted protected paths and commands, common credentials, constant assertions, manifest changes and instruction overrides. Heuristics miss cases. Check every rewrite and pair before use.</p><p>Unzip guardrails at the repository root. Review and commit the policy snapshot and workflow on the base branch. Require the review job in branch protection. Enable local hooks with chmod +x .githooks/pre-commit and git config core.hooksPath .githooks.</p><p>Keep the SHA-256 head separately. Verify with python guard.py verify audit.json HEAD. A matching hash alone cannot prove authorship.</p><button onclick="help.close()">Close</button></dialog>
-<script src="browser.js?v=ac412e882264"></script><script src="sample.js?v=ac3a672e2098"></script><script src="ui.js?v=e02ec3f847b8"></script></body></html>
+<script src="browser.js?v=ac412e882264"></script><script src="sample.js?v=9bc3bc8e027c"></script><script src="ui.js?v=487cb60a0335"></script></body></html>
 
 

@@ -8,6 +8,10 @@ services:
     healthCheckPath: /sample
     envVars:
       - key: RULETRACE_LIVE
-        value: "0"
+        value: "1"
+      - key: ADAPTION_API_KEY
+        sync: false
+      - key: RULETRACE_OPERATOR
+        generateValue: true
       - key: PYTHON_VERSION
         value: "3.12.10"

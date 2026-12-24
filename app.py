@@ -1,5 +1,7 @@
 import io
 import os
+import secrets
+import time
 import re
 import zipfile
 from pathlib import Path
@@ -18,6 +20,8 @@ import lab
 load_dotenv()
 app=FastAPI()
 lock=Lock()
+published=None
+quote=None
 
 class Inputs(BaseModel):
     policy:str=Field(max_length=50000)
@@ -25,27 +29,55 @@ class Inputs(BaseModel):
     source:str=Field(default='AGENTS.md',pattern=r'^(AGENTS|CONTRIBUTING)\.md$')
     style:str=Field(default='Direct',pattern='^(Direct|Checklist|Explain)$')
 
+def local(req):
+    return (not os.getenv('RENDER') and req.client.host in ('127.0.0.1','::1')
+            and req.url.hostname in ('127.0.0.1','localhost'))
+
 def enabled(req):
-    return bool(os.getenv('ADAPTION_API_KEY') and os.getenv('RULETRACE_LIVE')=='1' and
-                req.client.host in ('127.0.0.1','::1') and req.url.hostname in ('127.0.0.1','localhost'))
+    return bool(os.getenv('ADAPTION_API_KEY') and os.getenv('RULETRACE_LIVE')=='1'
+                and (local(req) or len(os.getenv('RULETRACE_OPERATOR',''))>=32))
 
 @app.get('/sample')
 def sample(request:Request):
-    return dict(policy=Path('sample-AGENTS.md').read_text(),diff=Path('sample-change.diff').read_text(),live=enabled(request))
+    return dict(policy=Path('sample-AGENTS.md').read_text(),diff=Path('sample-change.diff').read_text(),
+                live=enabled(request),operator=not local(request))
 
 @app.post('/scan')
 def scan(x:Inputs):
     compiler=guard.compile_policy(x.policy,x.style)
-    return dict(compiler=compiler,report=guard.audit(x.policy,x.diff,x.source),lab=lab.simulate(compiler['rules']))
+    replay=published if x.policy==Path('sample-AGENTS.md').read_text() else None
+    return dict(compiler=compiler,report=guard.audit(x.policy,x.diff,x.source),lab=replay or lab.simulate(compiler['rules']))
 
 @app.post('/lab/{action}')
 def evaluate(action:str,x:Inputs,request:Request):
-    if action not in ('estimate','run') or not enabled(request) or request.headers.get('origin')!=str(request.base_url).rstrip('/'):
-        raise HTTPException(403,'Local live mode is disabled.')
+    global published,quote
+    remote=not local(request)
+    origin='https://'+request.headers['host'] if remote else str(request.base_url).rstrip('/')
+    if action not in ('estimate','run') or not enabled(request) or request.headers.get('origin')!=origin:
+        raise HTTPException(403,'Live mode unavailable.')
+    if remote and not secrets.compare_digest(request.headers.get('authorization','').encode(),
+                                             ('Bearer '+os.environ['RULETRACE_OPERATOR']).encode()):
+        raise HTTPException(403,'Operator access required.')
     if not lock.acquire(False):
         raise HTTPException(409,'Job running')
     try:
-        return lab.live(guard.compile_policy(x.policy)['rules'],action=='estimate')
+        rules=guard.compile_policy(x.policy)['rules']
+        if action=='estimate':
+            quote=None
+            result=lab.live(rules,True)
+            quote=(x.policy,time.monotonic()+600)
+            return result
+        if not quote or quote[0]!=x.policy or time.monotonic()>quote[1]:
+            raise HTTPException(409,'Request a fresh estimate.')
+        quote=None
+        result=lab.live(rules,False)
+        if not any(v is not None for row in result['rows'] for v in row['scores']):
+            raise HTTPException(502,'No usable model responses.')
+        if remote and x.policy==Path('sample-AGENTS.md').read_text():
+            published=dict(result,replay=True,recorded=int(time.time()))
+        return result
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(502,'Adaption did not return a complete result. Check job status before retrying.')
     finally:

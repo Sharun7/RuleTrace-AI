@@ -85,6 +85,31 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(lab.live(rules,True)['estimated'],1)
             self.assertEqual(lab.live(rules,False)['rows'][0]['scores'],[None,True,True,True])
 
+class Hosting(unittest.TestCase):
+    def test_hosted_access(self):
+        import app
+        import os
+        from fastapi import HTTPException
+        token='x'*40
+        req=SimpleNamespace(headers={'host':'demo.test','origin':'https://demo.test'})
+        x=app.Inputs(policy=policy,diff=diff)
+        result=dict(live=True,rows=[dict(scores=[True]*4)])
+        with patch.dict(os.environ,RENDER='true',RULETRACE_LIVE='1',RULETRACE_OPERATOR=token,ADAPTION_API_KEY='fixture'), patch.object(app,'published',None), patch.object(app,'quote',None), patch.object(lab,'live',return_value=result) as provider:
+            self.assertTrue(app.sample(req)['live'])
+            with self.assertRaises(HTTPException):
+                app.evaluate('estimate',x,req)
+            req.headers['authorization']='Bearer '+token
+            with self.assertRaises(HTTPException):
+                app.evaluate('run',x,req)
+            provider.assert_not_called()
+            app.evaluate('estimate',x,req)
+            app.evaluate('run',x,req)
+            self.assertTrue(app.scan(x)['lab']['replay'])
+            self.assertFalse(app.scan(app.Inputs(policy=policy+' extra'))['lab']['live'])
+            with self.assertRaises(HTTPException):
+                app.evaluate('run',x,req)
+            self.assertEqual(provider.call_count,2)
+
 if __name__=='__main__':
     unittest.main()
 
