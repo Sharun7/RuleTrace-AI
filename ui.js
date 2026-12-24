@@ -52,7 +52,7 @@ function audit(){
  actions.innerHTML='<button onclick="logFile()">↓ Audit JSON</button> <button class="primary" onclick="edit()">Review diff</button>'
  bodyArea.innerHTML=metrics([['MERGE GATE',s.verdict,s.verdict==='BLOCK'?'red':'green'],['FINDINGS',s.count],['FILES CHANGED',s.files],['CHANGED LINES',s.lines]])+(s.error?'<div class="banner red">'+esc(s.error)+'</div>':'')+
  '<div class="grid">'+panel('Findings',tag(f.length+' total'),f.map((r,j)=>'<button class="entry '+(j===index?'active':'')+'" onclick="index='+j+';audit()"><span class="warn">!</span><div>'+esc(r.title)+'<p>'+esc(r.file)+':'+r.line+' · '+r.side+'</p></div><span>›</span></button>').join('')||'<p class="pad">No matching violations. Check coverage and gate status.</p>')+
- panel('Evidence',a?tag('BLOCK','red'):'',a?'<div class="pad"><small>POLICY CITATION</small><pre><span class="source">'+esc(a.citation)+'</span>\n'+esc(a.rule)+'</pre><small>CODE EVIDENCE · '+a.side.toUpperCase()+'</small><pre><span class="source">'+esc(a.file)+':'+a.line+'</span>\n<span class="red">'+(a.side==='new'?'+ ':'− ')+esc(a.evidence)+'</span></pre><h3>Human checkpoint</h3><p>'+esc(a.fix)+'</p></div>':'<p class="pad">A passing scan covers supported checks only. Human review remains essential.</p>')+'</div>'+
+ panel('Evidence',a?tag('BLOCK','red'):'',a?'<div class="pad"><small>POLICY CITATION</small><pre><span class="source">'+esc(a.citation)+'</span>\n'+esc(a.rule)+'</pre><small>CODE EVIDENCE · '+a.side.toUpperCase()+'</small><pre><span class="source">'+esc(a.file)+':'+a.line+'</span>\n<span class="red">'+(a.side==='new'?'+ ':'− ')+esc(a.evidence)+'</span></pre><div class="checkpoint"><h3>Human checkpoint</h3><p>'+esc(a.fix)+'</p></div></div>':'<p class="pad">A passing scan covers supported checks only. Human review remains essential.</p>')+'</div>'+
  panel('SHA-256 audit chain',tag((f.length+1)+' records','green'),'<div class="pad"><code>'+head+'</code><p>Save this head separately to verify the exported log.</p></div>')
 }
 function logFile(){let {chain,head}=data.report;download('audit.json',JSON.stringify({chain,head},null,2))}
@@ -115,6 +115,7 @@ function pairs(){
 }
 function exportPairs(){let rows=candidates(),selected=[...document.querySelectorAll('#bodyArea input:checked')].map(el=>{let {prompt,chosen,rejected}=rows[+el.value];return JSON.stringify({prompt,chosen,rejected})});if(selected.length)download('preference_pairs.jsonl',selected.join('\n')+'\n');else alert('Review and select at least one pair.')}
 sample()
+
 
 
 

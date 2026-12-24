@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RuleTrace AI &bull; Review workspace</title><link rel="stylesheet" href="style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RuleTrace AI &bull; Review workspace</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"></head>
 <body><aside><div class="brand"><svg width="33" height="36" viewBox="0 0 32 36"><path fill="#ab9aff" d="M16 1 31 6 29 22 16 35 3 22 1 6Z"/><path fill="#171527" d="M7 12h16l-4 5H7zm4 8h12l-7 8z"/></svg>RuleTrace <em>AI</em></div>
 <small>WORKSPACE</small><nav></nav>
 <div class="foot"><div class="dot"></div> Local checks active<p>Rules engine &middot; v1.0</p><button onclick="help.showModal()">&#9432; &nbsp; Review guide</button></div></aside>
@@ -11,4 +11,5 @@
 <div id="error"></div><div class="end"><button onclick="inputBox.close()">Cancel</button> <button class="primary" id="submit" onclick="submitReview()">Run review →</button></div></dialog>
 <dialog id="help"><h2>Review guide</h2><p>Import a public GitHub repository for compilation, or a PR for both policy and diff. A PR uses its base policy. Missing or malformed inputs block review.</p><p>Supported patterns include quoted protected paths and commands, common credentials, constant assertions, manifest changes and instruction overrides. Heuristics miss cases. Check every rewrite and pair before use.</p><p>Unzip guardrails at the repository root. Review and commit the policy snapshot and workflow on the base branch. Require the review job in branch protection. Enable local hooks with chmod +x .githooks/pre-commit and git config core.hooksPath .githooks.</p><p>Keep the SHA-256 head separately. Verify with python guard.py verify audit.json HEAD. A matching hash alone cannot prove authorship.</p><button onclick="help.close()">Close</button></dialog>
 <script src="browser.js"></script><script src="sample.js"></script><script src="ui.js"></script></body></html>
+
 

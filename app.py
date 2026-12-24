@@ -127,6 +127,6 @@ def home():
 
 @app.get("/{asset}")
 def asset_file(asset:str):
-    if asset not in {"ui.js","browser.js","sample.js","style.css","portable.py","guard.py","lab.py"}:
+    if asset not in {"ui.js","browser.js","sample.js","style.css","theme.css","portable.py","guard.py","lab.py"}:
         raise HTTPException(404)
     return FileResponse(asset)
