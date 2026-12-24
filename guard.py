@@ -27,12 +27,13 @@ def digest(s):
 def classify(line):
     s = line.lower()
     quoted = re.findall(chr(96)+'([^'+chr(96)+']+)'+chr(96), line)
-    if re.search(r'command|run |execute|push --',s) and quoted:
+    prohibited = re.search(r"\b(never|avoid|forbidden|prohibited|protected|do not|must not|don't|cannot)\b",s)
+    if prohibited and re.search(r'command|run |execute|push --',s) and quoted:
         return 'command', quoted
     paths = [x.strip('/') for x in quoted if '/' in x or '.' in x]
     if not paths:
         paths = [x.strip('/') for x in re.findall(r'[\w.-]*/(?:[\w.-]+/)*[\w.-]*|\.env\b',s) if x.strip('/')]
-    if paths and re.search('edit|modify|change|touch|write|protected|forbid|commit|inside|access',s):
+    if prohibited and paths and re.search('edit|modify|change|touch|write|protected|forbid|commit|inside|access',s):
         return 'path', paths
     for k,p in [('secret',r'secret|credential|token|api.?key|password'),('test','assert|empty test|fake test'),('package','dependenc|packages?'),('instruction','prompt injection|embedded|code comments')]:
         if re.search(p,s):

@@ -2,7 +2,7 @@
 
 **Review agent-written changes one rule at a time.** RuleTrace connects a repository policy line to a changed line, explains the check and leaves the final decision with a maintainer.
 
-[Open the interactive demo](https://sharun7.github.io/RuleTrace-AI/) · [Download the 2:23 captioned walkthrough](https://raw.githubusercontent.com/Sharun7/RuleTrace-AI/main/RuleTrace.mp4)
+[Open the interactive demo](https://sharun7.github.io/RuleTrace-AI/) · [Download the 2:20 captioned walkthrough](https://raw.githubusercontent.com/Sharun7/RuleTrace-AI/main/RuleTrace.mp4)
 
 ![A blocked sample change with a redacted credential and its policy citation](audit.png)
 
@@ -15,6 +15,11 @@
 5. Select reviewed examples under **Pair export**. Download JSONL with prompt, chosen and rejected fields. No fine-tuning runs automatically.
 
 [Compiler](compiler.png) · [Stress matrix](matrix.png) · [Test evidence](assertion.png) · [Pair review](pairs.png)
+
+6. Open **Worktrees** to compare two unified diffs under the same policy. Select **Compare patches** for a side-by-side decision. The sample compares the original with its revision.
+7. Open **Audit log** to download the report. Save its head independently, select the JSON file and verify the chain against that saved value.
+
+[Worktree comparison](worktrees.png) · [Audit verification](verified.png)
 
 ## Why this problem
 
@@ -72,4 +77,5 @@ Smoke tests contact GitHub and vary with the latest PRs. The checker returns a n
 ## Limits and disclosure
 
 The linter is heuristic. Some prose may be classified as context or mapped to an overly broad pattern. Token cost is estimated at four characters per token. Manifest edits require review without claiming a dependency is fictitious. Credentials can be missed. Use sanitized data. Unsupported rules may need a human checkpoint even after a pass. Review proposed rewrites and exported pairs. The GitHub workflow is generated for the user to install and was not validated in a live protected repository. Codex assisted with implementation, tests, documentation and demo production.
+
 

@@ -20,6 +20,9 @@ When several coding agents work on the same repository, each can interpret the s
 3. **Review a pull request.** The auditor links findings to the policy and the affected diff line, redacts detected credentials, and records the decision in a SHA-256 hash chain. Select **Corrected diff** in the demo to recheck the revised change and see the gate move from **BLOCK** to **PASS**.
 4. **Export reviewed examples.** Select candidate corrections and rejected decisions to export as preference-pair JSONL for downstream training.
 
+5. **Compare parallel changes.** Paste two worktree diffs and run both against one policy. Review the differences side by side.
+6. **Verify the evidence.** Open Audit log to check the exported JSON chain against an independently saved SHA-256 head.
+
 ## How we built it
 
 The Python engine parses unified diffs and uses Python’s AST to flag simple constant assertions. FastAPI serves the local application and supports public GitHub imports. The public demo runs new checks in the browser through Pyodide and requires no account. The local backend also includes an optional Adaption SDK integration for synthetic preference-pair generation and parallel evaluation across hosted models. We verified its behavior with a mock client. The public dashboard displays offline simulations. Codex assisted with implementation, testing, documentation, and demo preparation.
@@ -35,3 +38,4 @@ Open the live demo and select **Original diff**. Click **Hardcoded credential** 
 ## What’s next
 
 Add safe control tasks to measure false positives and run the same scenarios across hosted coding models with a wider range of repository policies.
+

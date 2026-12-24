@@ -15,6 +15,11 @@ diff=Path('sample-change.diff').read_text()
 clean='--- a/a.py\n+++ b/a.py\n@@ -1 +1,2 @@\n x=1\n+assert x == 1\n'
 
 class ReviewTests(unittest.TestCase):
+    def test_required_commands_are_not_prohibitions(self):
+        command = chr(96) + 'pytest' + chr(96)
+        self.assertEqual(guard.classify('Always run '+command)[0], 'manual')
+        self.assertEqual(guard.classify('Never run '+command)[0], 'command')
+        self.assertEqual(guard.classify('Always edit src/app.py')[0], 'manual')
     def test_sample(self):
         r=guard.audit(policy,diff)
         self.assertEqual((r['summary']['count'],r['summary']['files']),(5,4))

@@ -14,6 +14,10 @@ One coding agent edits a production file. Another makes a failing test green wit
 
 Load the fictional Atlas PR. In seconds, a maintainer can jump from AGENTS.md line 14 to a redacted token at src/auth.py line 42. The policy compiler highlights weak instructions and offers a Git hook and CI workflow. The stress lab compares decisions across six scenarios. The reviewer can export a hash-linked report and selected preference examples.
 
+## Parallel reviews
+
+Compare two worktree diffs under one policy and verify exported audit records against a separately saved hash.
+
 ## How I built it
 
 Python parses the unified diff and checks added assertions using the AST. A small multinomial Naive Bayes classifier routes synthetic requests into six policy categories. The public demo compares simulated strategies and runs custom checks in the browser using Pyodide. FastAPI supports optional Adaption dataset generation and parallel model calls. I tested the provider interface with a mock and did not use live model scores. Codex assisted with coding, testing and demo preparation.
@@ -24,7 +28,7 @@ The hardest part was preserving credible evidence across deleted lines, added li
 
 ## Accomplishments and lessons
 
-Nine automated tests passed, including a tampered report and a simulated provider timeout. Public import checks exercised openai/codex #35882, microsoft/vscode #354749 and vercel/next.js #103845. An unmapped rule can be as important to show as a detected violation. A green gate only describes the checks that ran.
+Ten automated tests passed, including a tampered report and a simulated provider timeout. Public import checks exercised openai/codex #35882, microsoft/vscode #354749 and vercel/next.js #103845. An unmapped rule can be as important to show as a detected violation. A green gate only describes the checks that ran.
 
 ## What's next
 
@@ -39,3 +43,4 @@ Python, FastAPI, JavaScript, Pyodide, GitHub REST API, Naive Bayes, Adaption SDK
 - https://github.com/Sharun7/RuleTrace-AI
 - https://sharun7.github.io/RuleTrace-AI/
 - https://raw.githubusercontent.com/Sharun7/RuleTrace-AI/main/RuleTrace.mp4
+
